@@ -149,3 +149,12 @@ One harness-specific fixture detail worth recording: Postgres freezes `now()` fo
 Frontend verification: `tsc --noEmit` passes cleanly across the whole app, and `eslint` passes with **zero** errors or warnings on every new file this sprint added (`orders/actions.ts`, `orders/page.tsx`, `orders/components/orders-client.tsx`, `orders/[id]/page.tsx`, `orders/[id]/components/order-detail-client.tsx`, `order-help-tooltip.tsx`). The two pre-existing findings in `app-shell.tsx` and `inventory-client.tsx` (confirmed via `git diff --stat` to be untouched by this sprint's edits beyond the new nav entry and Available column) predate this sprint.
 
 **Not verifiable in this environment**: an interactive manual browser walkthrough (create an order, place/release a hold, allocate against FIFO/FEFO SKUs, release an allocation) — this session had no browser-automation tool available, only `curl` against the already-running dev server, which confirmed the new routes redirect unauthenticated requests to `/login` (i.e., compile and respond) rather than erroring. A full click-through is left for the user's own session.
+
+---
+
+### 6. Post-Build Fixes (2026-12-05, caught in the user's own manual walkthrough)
+
+Both of the following are exactly the kind of visual/layout defect `tsc`/`eslint` cannot catch, surfaced once the user actually clicked through the new UI:
+
+* **Fixed — `OrderHelpTooltip` truncated its own content**: the tooltip panel clamped to a computed `maxHeight` with `overflow-hidden` on the whole panel, so content past that height (e.g. the "How to do it" steps shown on the Client field in the New Order modal) was silently cut off instead of scrollable. Changed to a flex column with a `shrink-0` header and a scrollable body (`min-h-0 overflow-y-auto`) — the same bug and fix applied to the Inbound, Catalog, and Inventory hover-guide tooltips.
+* **Fixed — Add Order Line / Place Hold modals had no padding**: both forms were passed straight into the shared `Modal` component's content area, which has no padding of its own by design (every other modal in the app, e.g. `EditAsnModal`, adds `p-6` to its own `<form>`) — missed when these two were built, so fields sat flush against the modal's edges. Added `p-6` to both forms in `order-detail-client.tsx`.

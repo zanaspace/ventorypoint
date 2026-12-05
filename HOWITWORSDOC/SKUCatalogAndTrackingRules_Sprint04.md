@@ -128,3 +128,9 @@ When a warehouse worker scans a barcode during receiving, putaway, or picking:
   * `getSkus`, `createSkuAction`, `updateSkuAction`, `deleteSkuAction`, `resolveBarcodeAction`, `importCatalogCsvAction`.
 * **CSV Engine** (`apps/web/src/lib/catalog/csv-engine.ts`):
   * Parser and exporter with automatic formula injection neutralization (`=`, `+`, `-`, `@`).
+
+---
+
+### Post-Sprint Fix (2026-12-05)
+
+**Fixed — `CatalogHelpTooltip` truncated its own content**: the tooltip panel clamped to a computed `maxHeight` with `overflow-hidden` on the whole panel, so content past that height (e.g. the "How to do it" steps) was silently cut off instead of scrollable. Changed to a flex column with a `shrink-0` header and a scrollable body (`min-h-0 overflow-y-auto`) — the same bug and fix applied to the Inbound, Inventory, and Orders hover-guide tooltips.

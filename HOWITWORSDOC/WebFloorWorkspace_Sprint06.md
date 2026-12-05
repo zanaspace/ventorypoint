@@ -108,3 +108,14 @@ Frontend verification: all `/floor/*` routes were confirmed to compile and rende
 * **No generic flow engine.** The original plan called for a declarative `flow-engine.ts` driving multiple scan flows. Since Move is the only scan-driven flow that exists yet, that would have been pure indirection; Scan-to-Move is built as its own hook (`use-move-flow.ts`) instead. A future multi-flow engine can be factored out of it once Sprint 7+ adds a second flow.
 * **Deferred to later sprints / out of scope for code**: full `next-intl` i18n catalog wiring (English strings shipped as plain constants for now), spoken-prompt text-to-speech / full screen-reader parity beyond semantic HTML + ARIA, the physical device test matrix, and the 5-participant first-time-user usability test. QZ Tray was not integrated; Zebra Browser Print + PDF fallback were used instead, behind the same connector interface so QZ Tray could be added later if needed.
 * **Not verifiable in this environment**: a physical Zebra printer, and an end-to-end login against the live Supabase project (the migration above needs to be applied to the hosted database first).
+
+---
+
+### 7. Post-Sprint Update (2026-12-05): Camera Barcode Scanning
+
+`/floor/move` and `/floor/where-is-it` originally accepted scans only from a hardware keyboard-wedge scanner via `useScannerInput`, with no way to confirm a typed/scanned code other than an on-screen keyboard's Enter key — not discoverable on a touchscreen device with no attached scanner. Added, no backend/RPC changes:
+
+* **`apps/web/src/components/floor/scan-prompt.tsx`** (new, shared): wraps the `CameraScanner` component that already existed for badge login/catalog lookup/location lookup, plus an explicit "Confirm" button. `move-client.tsx`'s three scan steps (`scan-from`, `scan-sku`, `scan-to`) now use it in place of a locally-defined `StepPrompt`.
+* **`where-is-it-client.tsx`**: added a camera button next to its existing search-submit button, feeding the decoded text into the same `runSearch` path as typing + Enter.
+
+The same `ScanPrompt` component was also applied to Sprint 7's Receive and Putaway flows — see that sprint's doc.

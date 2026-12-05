@@ -115,3 +115,10 @@ The suite in [`supabase/tests/sprint07_inbound_receiving_and_putaway_suite.sql`]
 * **Result**: **100% Passed (9/9 Test Groups)**, local harness only.
 
 Frontend verification: `tsc --noEmit` and `eslint` pass cleanly on every new/touched file (two pre-existing lint findings in `app-shell.tsx`, unrelated to this sprint's changes, were confirmed via `git stash` to predate it). `/floor/receive`, `/floor/putaway`, and `/dashboard/inbound` were confirmed to compile and respond under `pnpm --filter web dev` with no server errors.
+
+---
+
+### 6. Post-Sprint Updates (2026-12-05)
+
+* **Camera barcode scanning**: `/floor/receive` (scan-sku, scan-serials, scan-location steps) and `/floor/putaway` (scan-location step) now use the shared `ScanPrompt` component (`apps/web/src/components/floor/scan-prompt.tsx`, introduced alongside this), wiring in the `CameraScanner` that already existed for badge login/catalog/location lookups, plus an explicit "Confirm" button — see Sprint 6's doc §7 for the full rationale. No backend changes.
+* **Fixed — `InboundHelpTooltip` truncated its own content**: the tooltip panel clamped to a computed `maxHeight` with `overflow-hidden` on the whole panel, so content past that height (e.g. the "How to do it" steps) was silently cut off instead of scrollable. Changed to a flex column with a `shrink-0` header and a scrollable body (`min-h-0 overflow-y-auto`) — the same bug and fix applied to the Catalog, Inventory, and Orders hover-guide tooltips.

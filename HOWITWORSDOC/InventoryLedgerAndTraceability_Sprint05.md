@@ -126,3 +126,10 @@ The test suite in [`supabase/tests/sprint05_ledger_suite.sql`](file:///c:/Users/
 * **Test Group 8 ('Where Is It?' Search)**: Verified LPN search, location path resolution, and item timeline retrieval.
 * **Test Group 9 (Reconciliation)**: Verified clean balance reconciliation.
 * **Result**: **100% Passed (9/9 Test Groups)**.
+
+---
+
+### 5. Post-Sprint Updates (2026-12-05)
+
+* **"Available" column** added to `inventory-client.tsx`'s balances table/card view, computed client-side as `GREATEST(on_hand_qty - allocated_qty, 0)` — additive alongside the existing On-Hand/Allocated display. Introduced to support Sprint 8's allocation engine, so users can see what's actually sellable, not just on-hand. No migration change: `inventory_balances` itself is never edited, per the "never edit applied migrations" rule.
+* **Fixed — `InventoryHelpTooltip` (`inventory-tab-tooltip.tsx`) truncated its own content**: the tooltip panel clamped to a computed `maxHeight` with `overflow-hidden` on the whole panel, so content past that height was silently cut off instead of scrollable. Changed to a flex column with a `shrink-0` header and a scrollable body (`min-h-0 overflow-y-auto`) — the same bug and fix applied to the Inbound, Catalog, and Orders hover-guide tooltips.
