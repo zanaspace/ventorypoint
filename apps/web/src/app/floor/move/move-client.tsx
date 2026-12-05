@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ScanLine } from "lucide-react";
 import { useScannerInput } from "@/lib/floor/scanner-input";
 import { useMoveFlow } from "./use-move-flow";
 import { LocationCard } from "@/components/floor/location-card";
@@ -10,6 +10,7 @@ import { ProductCard } from "@/components/floor/product-card";
 import { QtyEntry } from "@/components/floor/qty-entry";
 import { LpnChip } from "@/components/floor/lpn-chip";
 import { FeedbackOverlay } from "@/components/floor/feedback-overlay";
+import { ScanPrompt } from "@/components/floor/scan-prompt";
 
 export function MoveClient() {
   const flow = useMoveFlow();
@@ -28,14 +29,18 @@ export function MoveClient() {
     },
   });
 
-  const submitManual = (e: React.FormEvent) => {
-    e.preventDefault();
-    const value = manualInput.trim();
+  const handleScan = (raw: string) => {
+    const value = raw.trim();
     if (!value) return;
     setManualInput("");
     if (flow.step === "scan-from") flow.scanFrom(value);
     else if (flow.step === "scan-sku") flow.scanSku(value);
     else if (flow.step === "scan-to") flow.scanTo(value);
+  };
+
+  const submitManual = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleScan(manualInput);
   };
 
   return (
@@ -67,23 +72,27 @@ export function MoveClient() {
       )}
 
       {flow.step === "scan-from" && (
-        <StepPrompt
+        <ScanPrompt
+          icon={<ScanLine className="size-7" />}
           title="Scan Location or Container"
           hint="Scan the location you're moving from, or scan an LPN to move a whole container."
           value={manualInput}
           onChange={setManualInput}
           onSubmit={submitManual}
+          onCameraResult={handleScan}
           inputRef={inputRef}
         />
       )}
 
       {flow.step === "scan-sku" && (
-        <StepPrompt
+        <ScanPrompt
+          icon={<ScanLine className="size-7" />}
           title="Scan Item"
           hint="Scan the SKU barcode, GS1 label, lot or serial of the item you're moving."
           value={manualInput}
           onChange={setManualInput}
           onSubmit={submitManual}
+          onCameraResult={handleScan}
           inputRef={inputRef}
         />
       )}
@@ -147,60 +156,20 @@ export function MoveClient() {
             />
           )}
           {flow.quantity && <p className="text-sm text-gray-400">Moving quantity: <span className="font-mono font-bold text-white">{flow.quantity}</span></p>}
-          <StepPrompt
+          <ScanPrompt
+            icon={<ScanLine className="size-7" />}
             title="Scan Destination"
             hint="Scan the location you're moving this to."
             value={manualInput}
             onChange={setManualInput}
             onSubmit={submitManual}
+            onCameraResult={handleScan}
             inputRef={inputRef}
           />
         </div>
       )}
 
       {flow.step === "submitting" && <p className="text-sm text-gray-400">Recording move…</p>}
-    </div>
-  );
-}
-
-function StepPrompt({
-  title,
-  hint,
-  value,
-  onChange,
-  onSubmit,
-  inputRef,
-}: {
-  title: string;
-  hint: string;
-  value: string;
-  onChange: (v: string) => void;
-  onSubmit: (e: React.FormEvent) => void;
-  inputRef: React.RefObject<HTMLInputElement | null>;
-}) {
-  return (
-    <div className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5 text-center">
-      <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-purple-500/30 bg-purple-500/10 text-purple-400">
-        <svg className="size-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-        </svg>
-      </div>
-      <div>
-        <p className="text-lg font-bold text-white">{title}</p>
-        <p className="mt-1 text-sm text-gray-400">{hint}</p>
-      </div>
-      <form onSubmit={onSubmit}>
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus
-          autoComplete="off"
-          placeholder="Scan or type code"
-          className="w-full rounded-xl border border-gray-700 bg-gray-950 py-3.5 text-center font-mono text-sm tracking-wide text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
-        />
-      </form>
     </div>
   );
 }

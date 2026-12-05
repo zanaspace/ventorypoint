@@ -9,6 +9,7 @@ import { floorListOpenAsns, type OpenAsn } from "@/app/floor/actions";
 import { ProductCard } from "@/components/floor/product-card";
 import { LpnChip } from "@/components/floor/lpn-chip";
 import { FeedbackOverlay } from "@/components/floor/feedback-overlay";
+import { ScanPrompt } from "@/components/floor/scan-prompt";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { InboundHelpTooltip } from "@/components/inbound-help-tooltip";
 
@@ -49,14 +50,18 @@ export function ReceiveClient() {
     },
   });
 
-  const submitManual = (e: React.FormEvent) => {
-    e.preventDefault();
-    const value = manualInput.trim();
+  const handleScan = (raw: string) => {
+    const value = raw.trim();
     if (!value) return;
     setManualInput("");
     if (flow.step === "scan-sku") flow.scanSku(value);
     else if (flow.step === "scan-serials") flow.scanSerial(value);
     else if (flow.step === "scan-location") flow.scanLocation(value);
+  };
+
+  const submitManual = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleScan(manualInput);
   };
 
   return (
@@ -114,12 +119,14 @@ export function ReceiveClient() {
       )}
 
       {flow.step === "scan-sku" && (
-        <StepPrompt
+        <ScanPrompt
+          icon={<Inbox className="size-7" />}
           title="Scan Item"
           hint="Scan the SKU barcode or GS1 label of the item you're receiving."
           value={manualInput}
           onChange={setManualInput}
           onSubmit={submitManual}
+          onCameraResult={handleScan}
           inputRef={inputRef}
         />
       )}
@@ -204,12 +211,14 @@ export function ReceiveClient() {
             <span className="font-mono font-bold text-white">{flow.quantity}</span>
             <InboundHelpTooltip guideKey="receive_serial" />
           </p>
-          <StepPrompt
+          <ScanPrompt
+            icon={<Inbox className="size-7" />}
             title="Scan Serial"
             hint="Scan each unit's serial number one at a time."
             value={manualInput}
             onChange={setManualInput}
             onSubmit={submitManual}
+            onCameraResult={handleScan}
             inputRef={inputRef}
           />
           {flow.serials.length > 0 && (
@@ -228,12 +237,14 @@ export function ReceiveClient() {
       )}
 
       {flow.step === "scan-location" && (
-        <StepPrompt
+        <ScanPrompt
+          icon={<Inbox className="size-7" />}
           title="Scan Dock Location"
           hint="Scan the dock or staging location you're receiving into."
           value={manualInput}
           onChange={setManualInput}
           onSubmit={submitManual}
+          onCameraResult={handleScan}
           inputRef={inputRef}
         />
       )}
@@ -270,46 +281,6 @@ export function ReceiveClient() {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function StepPrompt({
-  title,
-  hint,
-  value,
-  onChange,
-  onSubmit,
-  inputRef,
-}: {
-  title: string;
-  hint: string;
-  value: string;
-  onChange: (v: string) => void;
-  onSubmit: (e: React.FormEvent) => void;
-  inputRef: React.RefObject<HTMLInputElement | null>;
-}) {
-  return (
-    <div className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5 text-center">
-      <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-purple-500/30 bg-purple-500/10 text-purple-400">
-        <Inbox className="size-7" />
-      </div>
-      <div>
-        <p className="text-lg font-bold text-white">{title}</p>
-        <p className="mt-1 text-sm text-gray-400">{hint}</p>
-      </div>
-      <form onSubmit={onSubmit}>
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus
-          autoComplete="off"
-          placeholder="Scan or type code"
-          className="w-full rounded-xl border border-gray-700 bg-gray-950 py-3.5 text-center font-mono text-sm tracking-wide text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
-        />
-      </form>
     </div>
   );
 }

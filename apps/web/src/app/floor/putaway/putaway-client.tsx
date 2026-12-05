@@ -8,6 +8,7 @@ import { usePutawayFlow } from "./use-putaway-flow";
 import { LocationCard } from "@/components/floor/location-card";
 import { LpnChip } from "@/components/floor/lpn-chip";
 import { FeedbackOverlay } from "@/components/floor/feedback-overlay";
+import { ScanPrompt } from "@/components/floor/scan-prompt";
 import { InboundHelpTooltip } from "@/components/inbound-help-tooltip";
 
 export function PutawayClient({ initialTaskId }: { initialTaskId?: string | null }) {
@@ -23,12 +24,16 @@ export function PutawayClient({ initialTaskId }: { initialTaskId?: string | null
     },
   });
 
-  const submitManual = (e: React.FormEvent) => {
-    e.preventDefault();
-    const value = manualInput.trim();
+  const handleScan = (raw: string) => {
+    const value = raw.trim();
     if (!value) return;
     setManualInput("");
     flow.scanLocation(value);
+  };
+
+  const submitManual = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleScan(manualInput);
   };
 
   return (
@@ -130,27 +135,16 @@ export function PutawayClient({ initialTaskId }: { initialTaskId?: string | null
       )}
 
       {flow.step === "scan-location" && (
-        <div className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-purple-500/30 bg-purple-500/10 text-purple-400">
-            <PackagePlus className="size-7" />
-          </div>
-          <div>
-            <p className="text-lg font-bold text-white">Scan Destination</p>
-            <p className="mt-1 text-sm text-gray-400">Scan the location you&apos;re putting this away into.</p>
-          </div>
-          <form onSubmit={submitManual}>
-            <input
-              ref={inputRef}
-              type="text"
-              value={manualInput}
-              onChange={(e) => setManualInput(e.target.value)}
-              autoFocus
-              autoComplete="off"
-              placeholder="Scan or type code"
-              className="w-full rounded-xl border border-gray-700 bg-gray-950 py-3.5 text-center font-mono text-sm tracking-wide text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
-            />
-          </form>
-        </div>
+        <ScanPrompt
+          icon={<PackagePlus className="size-7" />}
+          title="Scan Destination"
+          hint="Scan the location you're putting this away into."
+          value={manualInput}
+          onChange={setManualInput}
+          onSubmit={submitManual}
+          onCameraResult={handleScan}
+          inputRef={inputRef}
+        />
       )}
 
       {flow.step === "submitting" && <p className="text-sm text-gray-400">Recording putaway…</p>}
