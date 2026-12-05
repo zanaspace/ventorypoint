@@ -54,3 +54,4 @@ Key capabilities:
    * Scan **Item Barcode** (and **Lot** / **each Serial Number** as required by SKU tracking class)
    * Scan **Target Tote LPN**
 4. **Inventory Transition**: Atomically moves `allocated` balance from the storage bin into the active picking tote (`picked` status).
+

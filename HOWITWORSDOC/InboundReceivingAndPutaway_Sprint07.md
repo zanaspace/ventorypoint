@@ -67,3 +67,4 @@ Key capabilities:
 * `receipt.line_received` (includes UoM level, carton count, unit count, client, and worker/device for Sprint 14 3PL billing)
 * `putaway.completed` (records staging source, final rack destination, LPN, and override reason if worker chose an alternate bin)
 * `receipt.closed` (locks receipt and emits OS&D variance summary)
+

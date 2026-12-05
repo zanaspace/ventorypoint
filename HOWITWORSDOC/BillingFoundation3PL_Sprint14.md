@@ -56,3 +56,4 @@ Key capabilities:
 | **`billable_charges`** | Append-only financial ledger (`UNIQUE(source_event_id, charge_type)`), protected against `UPDATE`/`DELETE` with reversal-only corrections. |
 | **`storage_snapshots`** | Nightly per-facility, per-client occupancy counts by LPN, location type, and cubic volume. |
 | **`billing_periods`** | Monthly statement lifecycle (`open → reviewing → exported`) with CSV and branded PDF generation. |
+

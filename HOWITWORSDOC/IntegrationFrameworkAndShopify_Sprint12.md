@@ -32,3 +32,4 @@ Key capabilities:
 | **`integration_errors`** | Unified self-healing error queue with suggested fixes and bulk resolution actions. |
 | **`sync_cursors` & `inventory_sync_state`** | Tracks last-polled timestamps and last-pushed SKU quantities per channel location. |
 | **`sku_aliases`** | Maps external channel SKU/variant IDs to internal VentoryPoint `sku_id` records. |
+

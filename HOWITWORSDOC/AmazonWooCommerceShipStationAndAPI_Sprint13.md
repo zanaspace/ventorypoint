@@ -32,3 +32,4 @@ Key capabilities:
 | **`/api/v1/serials/{serial}`** | `GET` | Full lifecycle traceability and current location/shipment for a unique serial number. |
 | **`/api/v1/lots/{lot}`** | `GET` | Batch quantities, locations, manufacture/expiry dates, and quarantine status. |
 | **`/api/v1/shipments`** | `GET` | Outbound shipments with carrier tracking numbers, cartons, and packed lots/serials. |
+

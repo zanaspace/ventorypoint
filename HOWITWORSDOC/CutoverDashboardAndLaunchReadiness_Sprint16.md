@@ -36,3 +36,4 @@ Key capabilities:
 | **9. Floor Productivity** | Supervisors | Units and lines received, put away, picked, and packed per worker hour |
 | **10. Cycle Count Variance** | Inventory Control | Expected vs. counted quantities, net unit/value variance, and approval trail |
 | **11. Billing Activity** | Finance / 3PL Owner | Priced billable events by client and charge category for month-end invoicing |
+

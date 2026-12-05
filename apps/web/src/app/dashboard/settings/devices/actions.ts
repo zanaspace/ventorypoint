@@ -75,6 +75,84 @@ export async function retireDevice(deviceId: string): Promise<ActionResult> {
   return { ok: true };
 }
 
+const STATION_TYPES = ["generic", "receive", "putaway", "pick", "pack", "count", "move"] as const;
+
+/** Sets which floor flow a terminal is set up for, and which printer it prints to by default (Sprint 6 §1.3). */
+export async function setDeviceStation(input: {
+  deviceId: string;
+  stationType: string;
+  defaultPrinterId: string | null;
+}): Promise<ActionResult> {
+  if (!STATION_TYPES.includes(input.stationType as (typeof STATION_TYPES)[number])) {
+    return { ok: false, error: "Choose a valid station type." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("floor_devices")
+    .update({ station_type: input.stationType, default_printer_id: input.defaultPrinterId })
+    .eq("id", input.deviceId);
+  if (error) return fail(error, "Could not update this station.");
+
+  revalidatePath("/dashboard/settings/devices");
+  return { ok: true };
+}
+
+/** Adds or updates a facility's label printer (Zebra Browser Print, or PDF-only). */
+export async function upsertPrinter(input: {
+  printerId?: string;
+  facilityId: string;
+  name: string;
+  connectorType: "browser_print" | "pdf_only";
+  browserPrintName: string | null;
+  isDefault: boolean;
+}): Promise<ActionResult> {
+  const context = await getActiveWorkspaceContext();
+  if (!context?.activeOrg) return { ok: false, error: "Select an organization first." };
+
+  const name = input.name.trim();
+  if (!name || name.length > 80) return { ok: false, error: "Printer name must be 1 to 80 characters." };
+
+  const supabase = await createClient();
+
+  // Only one default per facility (uq_printers_default_per_facility): clear
+  // any existing default first so setting a new one never hits that conflict.
+  if (input.isDefault) {
+    let clearQuery = supabase.from("printers").update({ is_default: false }).eq("facility_id", input.facilityId);
+    if (input.printerId) clearQuery = clearQuery.neq("id", input.printerId);
+    const { error: clearError } = await clearQuery;
+    if (clearError) return fail(clearError, "Could not update the default printer.");
+  }
+
+  const row = {
+    organization_id: context.activeOrg.id,
+    facility_id: input.facilityId,
+    name,
+    connector_type: input.connectorType,
+    browser_print_name: input.connectorType === "browser_print" ? input.browserPrintName?.trim() || null : null,
+    is_default: input.isDefault,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = input.printerId
+    ? await supabase.from("printers").update(row).eq("id", input.printerId)
+    : await supabase.from("printers").insert(row);
+  if (error) return fail(error, "Could not save this printer.");
+
+  revalidatePath("/dashboard/settings/devices");
+  return { ok: true };
+}
+
+/** Removes a printer; any station defaulted to it falls back to no printer. */
+export async function deletePrinter(printerId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("printers").delete().eq("id", printerId);
+  if (error) return fail(error, "Could not remove this printer.");
+
+  revalidatePath("/dashboard/settings/devices");
+  return { ok: true };
+}
+
 /** Turns supervisor approval for new terminals on or off (owners and admins). */
 export async function setRequireDeviceApproval(required: boolean): Promise<ActionResult> {
   const context = await getActiveWorkspaceContext();

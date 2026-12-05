@@ -57,3 +57,4 @@ Key capabilities:
 * `pack.carton_closed`
 * `packaging.consumed` (feeds Sprint 14 packaging billing)
 * `shipment.shipped` (triggers Sprint 02A monthly order usage metering, Sprint 12/13 ecommerce tracking sync, and Sprint 14 outbound fulfillment billing)
+

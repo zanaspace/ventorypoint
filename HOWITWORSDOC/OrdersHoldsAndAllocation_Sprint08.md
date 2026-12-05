@@ -55,3 +55,4 @@ Key capabilities:
 | **FIFO** (First-In, First-Out) | `COALESCE(lots.first_received_at, containers.received_at, balance.created_at) ASC` | `locations.walk_sequence ASC`, smallest bin qty first |
 | **LIFO** (Last-In, First-Out) | `COALESCE(lots.first_received_at, containers.received_at, balance.created_at) DESC` | `locations.walk_sequence ASC` |
 | **Customer-Specified Lot** | Filters strictly to `lots.lot_number = order_line.requested_lot_number` | Holds order if requested lot lacks stock |
+

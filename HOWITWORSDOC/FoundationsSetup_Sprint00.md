@@ -45,3 +45,4 @@ ventorypoint/
 | **Service Role Isolation** | Server-only `src/utils/supabase/admin.ts` | Prevents `SUPABASE_SERVICE_ROLE_KEY` from ever entering client bundles |
 | **Append-Only Ledgers** | PostgreSQL `BEFORE UPDATE OR DELETE` triggers | Protects `warehouse_events`, `audit_log`, and `inventory_transactions` |
 | **Type Safety** | Next.js + TypeScript strict build verification | Catches contract mismatches across Server Actions and UI components |
+

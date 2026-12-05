@@ -38,6 +38,7 @@ export async function updateSession(request: NextRequest) {
     path.startsWith('/forgot-password') ||
     path.startsWith('/reset-password') ||
     path.startsWith('/floor-login') ||
+    path.startsWith('/floor') || // badge+PIN floor sessions, not Supabase Auth — guarded by its own layout.tsx
     path.startsWith('/auth') ||
     path.startsWith('/join') ||   // /join/complete performs its own auth check
     path.startsWith('/invite') ||

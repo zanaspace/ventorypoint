@@ -317,8 +317,9 @@ export function FloorTerminalClient({ initialSession }: FloorTerminalClientProps
               <div className="space-y-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => alert("Floor Task Execution workspace begins in Phase 1 - Sprint 06!")}
-                  className="w-full py-3.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={!session.device || !session.device.is_authorized || session.device.is_blocked || !session.device.facility_id}
+                  onClick={() => router.push("/floor")}
+                  className="w-full py-3.5 px-4 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 text-primary-foreground font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />

@@ -30,3 +30,4 @@ Key capabilities:
 | **`staging_records`** | Isolated holding table for extracted customers, SKUs, locations, balances, orders, and ASNs with validation status (`valid`, `warning`, `error`). |
 | **`mapping_rules`** | Reusable translation rules for facilities, client accounts, location types, UoMs, and carrier service codes. |
 | **`reconciliation_reports`** | Stores source-vs-staged unit, lot, serial, and location parity totals. |
+

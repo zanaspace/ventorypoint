@@ -11,15 +11,25 @@ import {
   MonitorSmartphone,
   Pencil,
   Plus,
+  Printer,
   ShieldCheck,
   ShieldOff,
+  Star,
   Unlock,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ActionDropdown } from "@/components/ui/action-dropdown";
 import { useDeviceId } from "@/lib/device-id";
-import { registerDevice, retireDevice, setRequireDeviceApproval, updateDevice } from "../actions";
+import {
+  deletePrinter,
+  registerDevice,
+  retireDevice,
+  setDeviceStation,
+  setRequireDeviceApproval,
+  updateDevice,
+  upsertPrinter,
+} from "../actions";
 
 export interface DeviceRow {
   id: string;
@@ -31,6 +41,17 @@ export interface DeviceRow {
   retired_at: string | null;
   last_active_at: string | null;
   created_at: string;
+  station_type: string;
+  default_printer_id: string | null;
+}
+
+export interface PrinterRow {
+  id: string;
+  facility_id: string;
+  name: string;
+  connector_type: "browser_print" | "pdf_only";
+  browser_print_name: string | null;
+  is_default: boolean;
 }
 
 interface FacilityOption {
@@ -45,6 +66,16 @@ const DEVICE_TYPE_OPTIONS = [
   { value: "scanner", label: "Handheld scanner" },
   { value: "kiosk", label: "Kiosk" },
   { value: "printer_station", label: "Pack / print station" },
+];
+
+const STATION_TYPE_OPTIONS = [
+  { value: "generic", label: "Generic" },
+  { value: "receive", label: "Receive" },
+  { value: "putaway", label: "Put Away" },
+  { value: "pick", label: "Pick" },
+  { value: "pack", label: "Pack" },
+  { value: "count", label: "Count" },
+  { value: "move", label: "Move" },
 ];
 
 type Status = "pending" | "blocked" | "no_facility" | "approved" | "retired";
@@ -82,23 +113,37 @@ interface EditState {
   name: string;
   deviceType: string;
   facilityId: string;
+  stationType: string;
+  defaultPrinterId: string;
+}
+
+interface PrinterEditState {
+  printerId?: string;
+  facilityId: string;
+  name: string;
+  connectorType: "browser_print" | "pdf_only";
+  browserPrintName: string;
+  isDefault: boolean;
 }
 
 export function DevicesClient({
   devices,
   facilities,
+  printers,
   requireApproval,
   canConfigure,
   loadError,
 }: {
   devices: DeviceRow[];
   facilities: FacilityOption[];
+  printers: PrinterRow[];
   requireApproval: boolean;
   canConfigure: boolean;
   loadError?: string | null;
 }) {
   const deviceId = useDeviceId();
   const [editing, setEditing] = useState<EditState | null>(null);
+  const [editingPrinter, setEditingPrinter] = useState<PrinterEditState | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const facilityOptions = facilities.map((f) => ({ value: f.id, label: `${f.name} (${f.code})` }));
@@ -113,12 +158,12 @@ export function DevicesClient({
   );
   const pendingCount = devices.filter((d) => statusOf(d) === "pending").length;
 
-  function run(action: () => Promise<{ ok: boolean; error?: string }>, success: string) {
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, success: string, onSuccess?: () => void) {
     startTransition(async () => {
       const res = await action();
       if (res.ok) {
         toast.success(success);
-        setEditing(null);
+        (onSuccess ?? (() => setEditing(null)))();
       } else {
         toast.error(res.error || "Something went wrong.");
       }
@@ -141,15 +186,16 @@ export function DevicesClient({
         "This browser is registered as an active device."
       );
     } else if (editing.device) {
-      run(
-        () =>
-          updateDevice({
-            deviceId: editing.device!.id,
-            name: editing.name,
-            facilityId: editing.facilityId || null,
-          }),
-        "Device updated."
-      );
+      const device = editing.device;
+      run(async () => {
+        const res = await updateDevice({ deviceId: device.id, name: editing.name, facilityId: editing.facilityId || null });
+        if (!res.ok) return res;
+        return setDeviceStation({
+          deviceId: device.id,
+          stationType: editing.stationType,
+          defaultPrinterId: editing.defaultPrinterId || null,
+        });
+      }, "Device updated.");
     }
   }
 
@@ -158,6 +204,29 @@ export function DevicesClient({
       return;
     }
     run(() => retireDevice(d.id), `${d.device_name} retired.`);
+  }
+
+  function handleSavePrinter(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingPrinter) return;
+    run(
+      () =>
+        upsertPrinter({
+          printerId: editingPrinter.printerId,
+          facilityId: editingPrinter.facilityId,
+          name: editingPrinter.name,
+          connectorType: editingPrinter.connectorType,
+          browserPrintName: editingPrinter.browserPrintName || null,
+          isDefault: editingPrinter.isDefault,
+        }),
+      "Printer saved.",
+      () => setEditingPrinter(null)
+    );
+  }
+
+  function handleDeletePrinter(p: PrinterRow) {
+    if (!confirm(`Remove printer "${p.name}"? Stations using it as their default will have no printer until reassigned.`)) return;
+    run(() => deletePrinter(p.id), `${p.name} removed.`);
   }
 
   return (
@@ -175,7 +244,14 @@ export function DevicesClient({
           type="button"
           disabled={!deviceId}
           onClick={() =>
-            setEditing({ mode: "register", name: "", deviceType: "browser", facilityId: facilities[0]?.id ?? "" })
+            setEditing({
+              mode: "register",
+              name: "",
+              deviceType: "browser",
+              facilityId: facilities[0]?.id ?? "",
+              stationType: "generic",
+              defaultPrinterId: "",
+            })
           }
           className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45"
         >
@@ -288,7 +364,15 @@ export function DevicesClient({
                       label: "Rename / assign facility",
                       icon: <Pencil />,
                       onClick: () =>
-                        setEditing({ mode: "edit", device: d, name: d.device_name, deviceType: d.device_type, facilityId: d.facility_id ?? "" }),
+                        setEditing({
+                          mode: "edit",
+                          device: d,
+                          name: d.device_name,
+                          deviceType: d.device_type,
+                          facilityId: d.facility_id ?? "",
+                          stationType: d.station_type,
+                          defaultPrinterId: d.default_printer_id ?? "",
+                        }),
                     });
                     if (status === "approved" || status === "no_facility") {
                       actions.push({
@@ -336,6 +420,178 @@ export function DevicesClient({
         )}
       </section>
 
+      <section className="overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="printers-heading">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
+          <div>
+            <h2 id="printers-heading" className="font-heading text-base font-medium text-foreground">Label printers</h2>
+            <p className="text-sm text-muted-foreground">
+              Zebra Browser Print connectors or PDF-only fallbacks a station can print labels to.
+            </p>
+          </div>
+          {canConfigure && facilities.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setEditingPrinter({
+                  facilityId: facilities[0].id,
+                  name: "",
+                  connectorType: "browser_print",
+                  browserPrintName: "",
+                  isDefault: printers.length === 0,
+                })
+              }
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-input px-3 text-sm font-semibold text-foreground transition-colors hover:border-brand hover:bg-brand hover:text-white"
+            >
+              <Plus className="size-4" />
+              Add printer
+            </button>
+          )}
+        </div>
+        {printers.length === 0 ? (
+          <div className="px-6 py-10 text-center">
+            <span className="mx-auto mb-3 grid size-12 place-items-center rounded-xl bg-accent text-brand-text">
+              <Printer className="size-6" strokeWidth={1.5} />
+            </span>
+            <p className="font-heading text-base font-medium text-foreground">No printers yet</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+              Without one, floor stations print labels through the browser&apos;s print dialog as a PDF.
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-border">
+            {printers.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-4 px-5 py-3">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    {p.name}
+                    {p.is_default && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand-text">
+                        <Star className="size-3" />
+                        Default
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {facilityName(p.facility_id) ?? "Unknown facility"} ·{" "}
+                    {p.connector_type === "browser_print" ? "Zebra Browser Print" : "PDF fallback only"}
+                  </div>
+                </div>
+                {canConfigure && (
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingPrinter({
+                          printerId: p.id,
+                          facilityId: p.facility_id,
+                          name: p.name,
+                          connectorType: p.connector_type,
+                          browserPrintName: p.browser_print_name ?? "",
+                          isDefault: p.is_default,
+                        })
+                      }
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-brand hover:bg-brand hover:text-white"
+                    >
+                      <Pencil className="size-3.5" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePrinter(p)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-xs font-semibold text-danger-text transition-colors hover:border-destructive hover:bg-danger-soft"
+                    >
+                      <Ban className="size-3.5" />
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Modal
+        isOpen={editingPrinter !== null}
+        onClose={() => setEditingPrinter(null)}
+        title={editingPrinter?.printerId ? "Edit printer" : "Add printer"}
+      >
+        {editingPrinter && (
+          <form onSubmit={handleSavePrinter} className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="printer-name" className="text-sm font-semibold text-foreground">Name</label>
+              <input
+                id="printer-name"
+                required
+                maxLength={80}
+                value={editingPrinter.name}
+                onChange={(e) => setEditingPrinter({ ...editingPrinter, name: e.target.value })}
+                placeholder="e.g. Dock 3 Zebra"
+                className="h-10 rounded-md border border-input bg-card px-3 text-sm text-foreground placeholder:text-gray-500 focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span id="printer-facility-label" className="text-sm font-semibold text-foreground">Facility</span>
+              <SearchableSelect
+                aria-labelledby="printer-facility-label"
+                options={facilityOptions}
+                value={editingPrinter.facilityId}
+                onChange={(v) => setEditingPrinter({ ...editingPrinter, facilityId: v })}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span id="printer-connector-label" className="text-sm font-semibold text-foreground">Connector</span>
+              <SearchableSelect
+                aria-labelledby="printer-connector-label"
+                options={[
+                  { value: "browser_print", label: "Zebra Browser Print" },
+                  { value: "pdf_only", label: "PDF fallback only" },
+                ]}
+                value={editingPrinter.connectorType}
+                onChange={(v) => setEditingPrinter({ ...editingPrinter, connectorType: v as "browser_print" | "pdf_only" })}
+              />
+            </div>
+            {editingPrinter.connectorType === "browser_print" && (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="printer-bp-name" className="text-sm font-semibold text-foreground">Browser Print device name</label>
+                <input
+                  id="printer-bp-name"
+                  value={editingPrinter.browserPrintName}
+                  onChange={(e) => setEditingPrinter({ ...editingPrinter, browserPrintName: e.target.value })}
+                  placeholder="Leave blank to use the station's first available printer"
+                  className="h-10 rounded-md border border-input bg-card px-3 text-sm text-foreground placeholder:text-gray-500 focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20"
+                />
+              </div>
+            )}
+            <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <input
+                type="checkbox"
+                checked={editingPrinter.isDefault}
+                onChange={(e) => setEditingPrinter({ ...editingPrinter, isDefault: e.target.checked })}
+                className="size-4 rounded border-input"
+              />
+              Default printer for this facility
+            </label>
+            <div className="mt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingPrinter(null)}
+                className="inline-flex h-10 items-center rounded-md border border-input px-4 text-sm font-semibold text-foreground transition-colors hover:border-brand hover:bg-brand hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45"
+              >
+                {isPending ? "Saving…" : "Save printer"}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
       <Modal
         isOpen={editing !== null}
         onClose={() => setEditing(null)}
@@ -382,6 +638,35 @@ export function DevicesClient({
               />
               <span className="text-xs text-muted-foreground">Scans from this device are recorded against this facility.</span>
             </div>
+            {editing.mode === "edit" && (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <span id="station-type-label" className="text-sm font-semibold text-foreground">Station type</span>
+                  <SearchableSelect
+                    aria-labelledby="station-type-label"
+                    options={STATION_TYPE_OPTIONS}
+                    value={editing.stationType}
+                    onChange={(v) => setEditing({ ...editing, stationType: v })}
+                  />
+                  <span className="text-xs text-muted-foreground">Which floor flow this terminal is set up for in the /floor workspace.</span>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span id="device-printer-label" className="text-sm font-semibold text-foreground">Default printer</span>
+                  <SearchableSelect
+                    aria-labelledby="device-printer-label"
+                    placeholder="No printer"
+                    options={[
+                      { value: "", label: "No printer" },
+                      ...printers
+                        .filter((p) => p.facility_id === editing.facilityId)
+                        .map((p) => ({ value: p.id, label: `${p.name} (${p.connector_type === "browser_print" ? "Zebra" : "PDF"})` })),
+                    ]}
+                    value={editing.defaultPrinterId}
+                    onChange={(v) => setEditing({ ...editing, defaultPrinterId: v })}
+                  />
+                </div>
+              </>
+            )}
             <div className="mt-2 flex justify-end gap-2">
               <button
                 type="button"

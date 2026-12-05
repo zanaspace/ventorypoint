@@ -31,3 +31,4 @@ Key capabilities:
 | **`client_user_memberships`** | Links `client_user` accounts to one or more specific `client_account_id` records within an organization. |
 | **Client-Scoped RLS Policies** | Grants `SELECT` on `skus`, `inventory_balances`, `lots`, `serials`, `orders`, `shipments`, `asns`, and `returns` strictly where `client_account_id = ANY(user_client_ids())`. |
 | **`returns` & `return_lines`** | Tracks inbound customer returns linked to original `order_id` / `shipment_id`, condition grade, serial verification result, and final disposition. |
+

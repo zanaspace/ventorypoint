@@ -236,4 +236,4 @@ Sign-off recorded, so Phase 1 · Sprint 16 can start.
 
 End of Phase 1 · Sprint 15 PRD.
 
-Phase 1 — The Wedge (MVP)  |  Sprint 15 of 19  |  Page
+Phase 1 — The Wedge (MVP)  |  Sprint 15 of 19  |  Page   

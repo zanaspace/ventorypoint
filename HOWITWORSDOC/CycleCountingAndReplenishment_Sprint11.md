@@ -41,3 +41,4 @@ Key capabilities:
 | **`count_lines`** | Per-location/SKU/lot/serial count records storing `snapshot_expected_qty` (hidden from counter), `counted_qty`, `reconciled_delta`, and approval state. |
 | **`replenishment_rules`** | Defines `min_qty`, `max_qty`, and preferred reserve zone for forward pickable locations per SKU. |
 | **`replenishment_tasks`** | Directed floor tasks moving FEFO/FIFO reserve stock (`Pallet/Case`) down into forward pick bins. |
+
