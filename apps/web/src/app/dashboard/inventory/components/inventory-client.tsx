@@ -575,6 +575,9 @@ export function InventoryClient({
                         {bal.allocated_qty > 0 && (
                           <div className="text-[10px] text-blue-500 font-mono">({bal.allocated_qty} alloc)</div>
                         )}
+                        <div className="text-[10px] text-emerald-600 font-mono">
+                          {Math.max(Number(bal.on_hand_qty) - Number(bal.allocated_qty), 0)} available
+                        </div>
                       </div>
                     </div>
 
@@ -683,13 +686,14 @@ export function InventoryClient({
                   <th className="py-3 px-4">Tracking (Lot / SN)</th>
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-right">On-Hand Qty</th>
+                  <th className="py-3 px-4 text-right">Available</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-xs">
                 {filteredBalances.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-16 text-center text-muted-foreground space-y-2">
+                    <td colSpan={8} className="py-16 text-center text-muted-foreground space-y-2">
                       <Boxes className="w-8 h-8 mx-auto text-muted-foreground/60" />
                       <p className="font-semibold text-foreground">No inventory balances recorded</p>
                       <p className="text-xs">Inbound receiving or transfers will populate this live ledger.</p>
@@ -796,6 +800,13 @@ export function InventoryClient({
                               </span>
                             ) : null}
                           </div>
+                        </td>
+
+                        {/* Available (on-hand minus allocated, floored at 0) */}
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <span className="font-mono font-semibold text-sm text-emerald-600">
+                            {Math.max(Number(bal.on_hand_qty) - Number(bal.allocated_qty), 0)}
+                          </span>
                         </td>
 
                         {/* Actions */}
