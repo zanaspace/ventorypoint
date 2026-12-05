@@ -19,6 +19,7 @@ import {
   Smartphone,
   Package,
   Boxes,
+  Inbox,
 } from "lucide-react";
 import { ThemeToggle } from "./ui/theme-toggle";
 import { WorkspaceSwitcher } from "./workspace-switcher";
@@ -76,6 +77,7 @@ export function AppShell({ children, context }: AppShellProps) {
     { name: "Clients", href: "/dashboard/clients", icon: Users, roles: ["owner", "admin", "ops_manager", "supervisor", "billing"] },
     { name: "Catalog", href: "/dashboard/catalog", icon: Package, roles: ["owner", "admin", "ops_manager", "supervisor", "billing", "client_user"] },
     { name: "Inventory", href: "/dashboard/inventory", icon: Boxes, roles: ["owner", "admin", "ops_manager", "supervisor", "floor_worker", "client_user"] },
+    { name: "Inbound", href: "/dashboard/inbound", icon: Inbox, roles: ["owner", "admin", "ops_manager", "supervisor"] },
     { name: "Members", href: "/dashboard/members", icon: Shield, roles: ["owner", "admin", "ops_manager"] },
   ];
 

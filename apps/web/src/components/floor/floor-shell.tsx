@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import type { FloorWorkerSession } from "@/app/floor-login/actions";
 import { acknowledgeMonitoringNotice, type FloorStation } from "@/app/floor/actions";
 import { StationHeader } from "./station-header";
@@ -16,6 +16,20 @@ export function FloorShell({
 }) {
   const [notice, setNotice] = useState(station?.active_notice ?? null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    // The floor UI is always dark, but design-system components like
+    // SearchableSelect (portaled to document.body) key their colors off the
+    // `.dark` ancestor class next-themes puts on <html>. Force it while a
+    // floor route is mounted, without touching the user's saved dashboard
+    // theme preference, and restore whatever was there on unmount.
+    const root = document.documentElement;
+    const hadDark = root.classList.contains("dark");
+    root.classList.add("dark");
+    return () => {
+      if (!hadDark) root.classList.remove("dark");
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-950 text-gray-100">
