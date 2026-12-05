@@ -324,10 +324,10 @@ export function InventoryHelpTooltip({ guideKey, variant = "default" }: Inventor
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
             onClick={(e) => e.stopPropagation()}
-            className="z-[9999] rounded-2xl border border-border bg-surface text-foreground shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            className="z-[9999] flex flex-col rounded-2xl border border-border bg-surface text-foreground shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
           >
             {/* Top Header Banner */}
-            <div className="px-4 py-3 bg-accent/50 border-b border-border flex items-start justify-between gap-2">
+            <div className="shrink-0 px-4 py-3 bg-accent/50 border-b border-border flex items-start justify-between gap-2">
               <div>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/15 text-primary border border-primary/25">
                   <BookOpen className="w-2.5 h-2.5" />
@@ -338,7 +338,7 @@ export function InventoryHelpTooltip({ guideKey, variant = "default" }: Inventor
             </div>
 
             {/* Body Content */}
-            <div className="p-4 space-y-3.5 text-left whitespace-normal">
+            <div className="min-h-0 overflow-y-auto p-4 space-y-3.5 text-left whitespace-normal">
               {/* Simple Plain-English Meaning */}
               <div>
                 <p className="text-xs leading-relaxed text-foreground font-medium">
