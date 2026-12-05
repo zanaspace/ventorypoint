@@ -408,7 +408,7 @@ export function OrderDetailClient({
       )}
 
       <Modal isOpen={showAddLine} onClose={() => setShowAddLine(false)} title="Add Order Line" maxWidth="max-w-md">
-        <form onSubmit={handleAddLine} className="space-y-3">
+        <form onSubmit={handleAddLine} className="space-y-3 p-6">
           <div>
             <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground inline-flex items-center gap-1">
               <span>SKU</span>
@@ -473,7 +473,7 @@ export function OrderDetailClient({
       </Modal>
 
       <Modal isOpen={showHoldModal} onClose={() => setShowHoldModal(false)} title="Place Hold" maxWidth="max-w-md">
-        <form onSubmit={handlePlaceHold} className="space-y-3">
+        <form onSubmit={handlePlaceHold} className="space-y-3 p-6">
           <div>
             <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground inline-flex items-center gap-1">
               <span>Hold Type</span>
